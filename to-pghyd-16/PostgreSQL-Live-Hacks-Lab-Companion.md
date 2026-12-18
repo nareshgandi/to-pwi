@@ -56,11 +56,24 @@ This is the most counter-intuitive demo of the night: **deleting a WAL segment d
 **Steps:**
 
 ```bash
-cd $PGDATA/pg_wal
-ls -rlt
-# ...000000010000000000000003 through 00000001000000000000000B...
+[postgres@node01 pg_wal]$ ls -rlt
+total 147456
+drwx------. 2 postgres postgres        6 Dec 17 23:56 summaries
+drwx------. 2 postgres postgres        6 Dec 17 23:56 archive_status
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 000000010000000000000003  <- checkpoint WAL, crash start
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 000000010000000000000004
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 000000010000000000000005
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 000000010000000000000006
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 000000010000000000000007
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 000000010000000000000008
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 000000010000000000000009
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 00000001000000000000000A
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:34 00000001000000000000000B  <- invalid record here, crash end
 
-/usr/pgsql-19/bin/pg_ctl stop -D /u01/pgsql/19 -m immediate
+[postgres@node01 pg_wal]$ /usr/pgsql-19/bin/pg_ctl stop -D /u01/pgsql/19 -m immediate
+waiting for server to shut down.... done
+server stopped
+```
 ```
 
 Immediate shutdown skips the clean checkpoint, so the next startup has to crash-recover:
@@ -73,7 +86,19 @@ LOG:  redo done at 0/0B7AB6A8 ...
 
 Now the interesting part — after more activity, a fresh set of WAL segments exists:
 ```
-...000000010000000000000013 through 00000001000000000000001B...
+[postgres@node01 pg_wal]$ ls -lrt
+total 147456
+drwx------. 2 postgres postgres        6 Dec 17 23:56 summaries
+drwx------. 2 postgres postgres        6 Dec 17 23:56 archive_status
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:36 00000001000000000000001B
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 000000010000000000000013  <- checkpoint WAL, crash start and it has to end at 1A
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 000000010000000000000014
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 000000010000000000000015
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 000000010000000000000016
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 000000010000000000000017
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 000000010000000000000018  <- File removed
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 000000010000000000000019
+-rw-------. 1 postgres postgres 16777216 Dec 18 00:37 00000001000000000000001A
 
 /usr/pgsql-19/bin/pg_ctl stop -D /u01/pgsql/19 -m immediate
 rm -rf 000000010000000000000018        # delete a WAL file from the MIDDLE of the sequence
