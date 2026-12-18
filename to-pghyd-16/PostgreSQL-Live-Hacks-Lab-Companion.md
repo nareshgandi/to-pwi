@@ -74,7 +74,6 @@ drwx------. 2 postgres postgres        6 Dec 17 23:56 archive_status
 waiting for server to shut down.... done
 server stopped
 ```
-```
 
 Immediate shutdown skips the clean checkpoint, so the next startup has to crash-recover:
 ```
