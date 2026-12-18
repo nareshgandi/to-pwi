@@ -107,8 +107,8 @@ rm -rf 000000010000000000000018        # delete a WAL file from the MIDDLE of th
 **Result — starts up perfectly clean, no error at all:**
 ```
 LOG:  database system was not properly shut down; automatic recovery in progress
-LOG:  redo starts at 0/131DDF80
-LOG:  redo done at 0/17FFE1A0 ...
+LOG:  redo starts at 0/131DDF80            
+LOG:  redo done at 0/17FFE1A0 ...        <- INVALID RECORD LENGTH AT <<<>>>> IS MISSING IN LOG
 LOG:  checkpoint starting: end-of-recovery fast wait
 LOG:  checkpoint complete: ...
 LOG:  database system is ready to accept connections
